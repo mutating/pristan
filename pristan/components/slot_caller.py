@@ -92,7 +92,7 @@ class CallerWithPlugins(Generic[PluginResult]):
 
     @property
     def one(self) -> 'OneCallerWithPlugins[PluginResult]':
-        if not self.caller.slot.unique:
+        if self.caller.slot.warnings and not self.caller.slot.unique:
             warnings.warn(f'Consider setting unique=True for slot "{self.caller.slot.slot_name}", because this code uses .one to work with a single plugin.', SyntaxWarning, stacklevel=2)
         if not self:
             raise OneResolutionError(f'Selection from slot "{self.caller.slot.slot_name}" has no selected plugins and the slot body is empty.')
