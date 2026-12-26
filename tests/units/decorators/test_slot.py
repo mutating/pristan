@@ -760,6 +760,48 @@ def test_slot_unique_rejects_duplicate_plugin_names(folder_slot):
     assert 'plugin-2' not in some_slot
 
 
+@pytest.mark.filterwarnings('error::SyntaxWarning')
+def test_positionally_named_slots_keep_independent_warning_settings():
+    """
+    A warning must identify the slot by its declared name.
+    Create a second slot before selecting from either so a shared warning
+    setting would silence the first slot or make the second one warn.
+    """
+    @slot('numbers', warnings=True)
+    def collect() -> List[int]:
+        return [1]
+
+    @slot('letters', warnings=False)
+    def spell() -> List[str]:
+        return ['a']
+
+    with pytest.warns(SyntaxWarning, match=match('Consider setting unique=True for slot "numbers", because this code uses .one to work with a single plugin.')):
+        assert collect['missing'].one() == 1
+    assert spell['missing'].one() == 'a'
+
+
+@pytest.mark.parametrize('warnings_enabled', [False, True])
+@pytest.mark.filterwarnings('error::SyntaxWarning')
+def test_unique_slot_keeps_warning_setting_and_rejects_duplicate_names(warnings_enabled):
+    """
+    A unique slot needs no advice about duplicate names under either warning setting.
+    Check the stored flag and try a duplicate registration so silence alone cannot
+    hide a decorator that drops either option.
+    """
+    @slot(unique=True, warnings=warnings_enabled)
+    def collect() -> List[int]:
+        return []
+
+    @collect.plugin
+    def plugin():
+        return 1
+
+    assert collect.warnings is warnings_enabled
+    assert collect['plugin'].one() == 1
+    with pytest.raises(PrimadonnaPluginError, match=match('Slot "collect" requires unique plugin names, but "plugin" is already registered.')):
+        collect.plugin(plugin)
+
+
 def test_slot_unique_error_has_priority_over_plugin_unique_error(folder_slot):
     """Slot-level uniqueness owns duplicate-name conflicts before plugin-level uniqueness.
 
@@ -1759,6 +1801,10 @@ def test_repr(folder_slot):
     def some_slot_10(a, b=3):
         ...
 
+    @slot(warnings=True)
+    def some_slot_11(a, b=3):
+        ...
+
     assert repr(some_slot) == 'Slot(some_slot)'
     assert repr(some_slot_2) == 'Slot(some_slot_2, slot_name=\'name\')'
     assert repr(some_slot_3) == 'Slot(some_slot_3, signature=\'..\', slot_name=\'name2\')'
@@ -1769,6 +1815,7 @@ def test_repr(folder_slot):
     assert repr(some_slot_8) == 'Slot(some_slot_8, signature=[\'..\', \'.\'], slot_name=\'name7\')'
     assert repr(some_slot_9) == 'Slot(some_slot_9, slot_name=\'name8\', explicit_plugin_names=True)'
     assert repr(some_slot_10) == 'Slot(some_slot_10, slot_name=\'name9\', max=0)'
+    assert repr(some_slot_11) == 'Slot(some_slot_11, warnings=True)'
 
 
 def test_getitem_repr(folder_slot, folder_plugin):
