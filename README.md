@@ -556,3 +556,5 @@ some_slot()
 ```
 
 These are all the restrictions that can be configured for now.
+
+> ⓘ With `@slot(warnings=True)`, accessing `.one` on a plugin selection (for example, `some_slot['plugin'].one`) emits a `SyntaxWarning` if the slot has `unique=False`. The default is `warnings=False`.
