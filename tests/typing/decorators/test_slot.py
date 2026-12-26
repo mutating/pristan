@@ -149,6 +149,36 @@ def test_slot_without_return_annotation_is_typed_as_any_in_both_forms():
 
 
 @pytest.mark.mypy_testing
+def test_unannotated_slot_selections_warn_when_enabled_and_keep_any_results():
+    """
+    A missing return annotation leaves the selection result typed as Any.
+    Both plugin decorator forms must still warn about the slot by name when
+    the caller opts in, regardless of the plugin's own return type.
+    """
+    def notify(value: int):  # noqa: ARG001
+        return None
+
+    direct_slot = slot(notify, warnings=True)
+
+    @slot(warnings=True)
+    def notify_too(value: int):  # noqa: ARG001
+        return None
+
+    @direct_slot.plugin
+    def plugin_without_parentheses(value: int) -> str:
+        return str(value)
+
+    @notify_too.plugin()
+    def plugin_with_parentheses(value: int) -> int:
+        return value
+
+    with pytest.warns(SyntaxWarning, match=match('Consider setting unique=True for slot "notify", because this code uses .one to work with a single plugin.')):
+        reveal_type(direct_slot['plugin_without_parentheses'].one(1))  # R: Any
+    with pytest.warns(SyntaxWarning, match=match('Consider setting unique=True for slot "notify_too", because this code uses .one to work with a single plugin.')):
+        reveal_type(notify_too['plugin_with_parentheses'].one(1))  # R: Any
+
+
+@pytest.mark.mypy_testing
 def test_slot_configuration_arguments_include_explicit_plugin_names():
     """Configured decorators keep normal calls typed under strict naming."""
     @slot('some_another_slot_name')
@@ -609,6 +639,36 @@ def test_slot_pop_returns_selection_type():
 
     popped_list_selection_view(1)
     popped_dict_selection_view(1)
+
+
+@pytest.mark.mypy_testing
+@pytest.mark.filterwarnings('error::SyntaxWarning')
+def test_bare_slot_selections_preserve_one_signatures():
+    """
+    Bare `@slot` and `@slot(warnings=True)` use different overloads.
+    Check the full signatures after lookup and removal because a valid call
+    would still type-check if an overload lost its parameter types.
+    """
+    @slot
+    def labels(value: int, label: str = 'default', *, enabled: bool = True) -> List[str]:  # noqa: ARG001
+        return []
+
+    @slot
+    def numbers(value: int) -> Dict[str, int]:  # noqa: ARG001
+        return {}
+
+    @labels.plugin
+    def describe(value: int, label: str = 'default', *, enabled: bool = True) -> str:
+        return f'{label}: {value}' if enabled else ''
+
+    @numbers.plugin
+    def echo(value: int) -> int:
+        return value
+
+    reveal_type(labels['describe'].one)  # R: pristan.common_types.OneSlotSelectionProtocol[[value: builtins.int, label: builtins.str =, *, enabled: builtins.bool =], builtins.str]
+    reveal_type(numbers['echo'].one)  # R: pristan.common_types.OneSlotSelectionProtocol[[value: builtins.int], builtins.int]
+    reveal_type(labels.pop('describe').one.one)  # R: pristan.common_types.OneSlotSelectionProtocol[[value: builtins.int, label: builtins.str =, *, enabled: builtins.bool =], builtins.str]
+    reveal_type(numbers.pop('echo').one.one)  # R: pristan.common_types.OneSlotSelectionProtocol[[value: builtins.int], builtins.int]
 
 
 @pytest.mark.mypy_testing
