@@ -9,7 +9,7 @@ from pristan.components.slot import Slot
 @pytest.fixture
 def group_with_named_duplicates():
     """Build a group with duplicate plugin names for deletion and renumbering tests."""
-    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False).caller
+    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False, warnings=False).caller
     plugins = [
         Plugin('name', lambda x: x, int, False, False),
         Plugin('name', lambda x: x, int, False, False),
@@ -23,7 +23,7 @@ def group_with_named_duplicates():
 
 def test_bool():
     """PluginsGroup truthiness reflects only whether it contains stored plugins, making an empty group false and a group initialized with a plugin true."""
-    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False).caller
+    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False, warnings=False).caller
 
     assert not PluginsGroup(caller)
     assert PluginsGroup(caller, plugins=[Plugin('name', lambda x: x, int, False, False)])
@@ -31,7 +31,7 @@ def test_bool():
 
 def test_repr():
     """PluginsGroup repr includes the caller repr, omits an empty plugin list, and includes Plugin reprs when populated."""
-    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False).caller
+    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False, warnings=False).caller
 
     assert repr(PluginsGroup(caller)) == 'PluginsGroup(SlotCaller(slot=Slot(lambda x: x, slot_name=\'kek\', type_check=False)))'
     assert repr(PluginsGroup(caller, plugins=[Plugin('name', lambda x: x, int, False, False)])) == 'PluginsGroup(SlotCaller(slot=Slot(lambda x: x, slot_name=\'kek\', type_check=False)), plugins=[Plugin(\'name\', plugin_function=lambda x: x, expected_result_type=int, type_check=False, unique=False)])'
@@ -43,7 +43,7 @@ def test_it_saves_default_plugins_without_renaming():
 
     Duplicate-name suffixing belongs to Slot registration, not PluginsGroup initialization.
     """
-    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False).caller
+    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False, warnings=False).caller
     plugins = [
         Plugin('name', lambda x: x, int, False, False),
         Plugin('name', lambda x: x, int, False, False),
@@ -60,7 +60,7 @@ def test_it_saves_default_plugins_without_renaming():
 
 def test_it_saves_plugins_without_renaming():
     """Direct PluginsGroup.add preserves duplicate plugin names; it only stores plugins in order and buckets them by requested name, leaving suffix assignment to slot-level duplicate-name handling."""
-    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False).caller
+    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False, warnings=False).caller
     plugins = [
         Plugin('name', lambda x: x, int, False, False),
         Plugin('name', lambda x: x, int, False, False),
@@ -81,7 +81,7 @@ def test_it_saves_plugins_without_renaming():
 
 def test_iter():
     """PluginsGroup iteration yields each stored Plugin in insertion order, including duplicate requested names and differently named plugins."""
-    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False).caller
+    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False, warnings=False).caller
     plugins = [
         Plugin('name', lambda x: x, int, False, False),
         Plugin('name', lambda x: x, int, False, False),
@@ -104,7 +104,7 @@ def test_iter():
 
 def test_zero_len():
     """PluginsGroup length tracks add and `delete_last_by_name` cleanup from empty to one plugin and back to zero."""
-    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False).caller
+    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False, warnings=False).caller
     group = PluginsGroup(caller)
 
     assert len(group) == 0
@@ -120,7 +120,7 @@ def test_zero_len():
 
 def test_len():
     """PluginsGroup length counts every stored plugin, including duplicate requested names."""
-    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False).caller
+    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False, warnings=False).caller
     plugins = [
         Plugin('name', lambda x: x, int, False, False),
         Plugin('name', lambda x: x, int, False, False),
@@ -133,7 +133,7 @@ def test_len():
 
 def test_contains_by_name():
     """String membership accepts requested names and exact numbered aliases, including `name-1` for the unsuffixed first plugin, and rejects valid absent names."""
-    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False).caller
+    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False, warnings=False).caller
     plugins = [
         Plugin('name', lambda x: x, int, False, False),
         Plugin('name', lambda x: x, int, False, False),
@@ -156,7 +156,7 @@ def test_contains_by_name():
 
 def test_contains_with_not_valid_names():
     """Membership rejects malformed string names with ValueError and non-string/non-Plugin operands with TypeError."""
-    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False).caller
+    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False, warnings=False).caller
     plugins = [
         Plugin('name', lambda x: x, int, False, False),
         Plugin('name', lambda x: x, int, False, False),
@@ -191,7 +191,7 @@ def test_contains_with_not_valid_names():
 
 def test_contains_plugins():
     """PluginsGroup membership accepts Plugin operands and treats them as present only when a registered plugin has the same requested name and actual name."""
-    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False).caller
+    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False, warnings=False).caller
     plugins = [
         Plugin('name', lambda x: x, int, False, False),
         Plugin('name', lambda x: x, int, False, False),
@@ -221,7 +221,7 @@ def test_contains_plugins():
 
 def test_getitem_bad_key():
     """PluginsGroup indexing rejects invalid keys with KeyError. Malformed string selectors and non-string values use the shared invalid-key message rather than returning a selection."""
-    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False).caller
+    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False, warnings=False).caller
     plugins = [
         Plugin('name', lambda x: x, int, False, False),
         Plugin('name', lambda x: x, int, False, False),
@@ -244,7 +244,7 @@ def test_getitem_bad_key():
 
 def test_getitem_good_key():
     """Valid PluginsGroup indexing returns selection objects: base names select stored requested-name buckets, and absent valid base or suffixed keys return empty selections."""
-    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False).caller
+    caller = Slot(lambda x: x, signature=None, slot_name='kek', max=None, type_check=False, entrypoint_group='pristan', unique=False, warnings=False).caller
     plugins = [
         Plugin('name', lambda x: x, int, False, False),
         Plugin('name', lambda x: x, int, False, False),

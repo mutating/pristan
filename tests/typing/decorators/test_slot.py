@@ -114,13 +114,12 @@ def test_typing_collection_one_unwraps_payload_types():
 
 
 @pytest.mark.mypy_testing
+@pytest.mark.filterwarnings('error::SyntaxWarning')
 def test_slot_without_return_annotation_is_typed_as_any_in_both_forms():
     """
     Unannotated slots and selections keep Any call results through `.one`.
 
     Covers `@slot`/`@slot()` and both plugin decorator forms.
-    Catching selection warnings keeps these slots non-unique; changing them to
-    unique=True would bias coverage, while leaving them uncaught would add warning noise.
     """
     @slot
     def notify(value: int):  # noqa: ARG001
@@ -142,13 +141,41 @@ def test_slot_without_return_annotation_is_typed_as_any_in_both_forms():
     reveal_type(notify_too(1))  # R: Any
     reveal_type(notify.one(1))  # R: Any
     reveal_type(notify_too.one(1))  # R: Any
-    with pytest.warns(SyntaxWarning, match=match('Consider setting unique=True for slot "notify", because this code uses .one to work with a single plugin.')):
-        reveal_type(notify['plugin_without_parentheses'].one(1))  # R: Any
-    with pytest.warns(SyntaxWarning, match=match('Consider setting unique=True for slot "notify_too", because this code uses .one to work with a single plugin.')):
-        reveal_type(notify_too['plugin_with_parentheses'].one(1))  # R: Any
+    reveal_type(notify['plugin_without_parentheses'].one(1))  # R: Any
+    reveal_type(notify_too['plugin_with_parentheses'].one(1))  # R: Any
 
     plugin_without_parentheses(1)
     plugin_with_parentheses(1)
+
+
+@pytest.mark.mypy_testing
+def test_unannotated_slot_selections_warn_when_enabled_and_keep_any_results():
+    """
+    A missing return annotation leaves the selection result typed as Any.
+    Both plugin decorator forms must still warn about the slot by name when
+    the caller opts in, regardless of the plugin's own return type.
+    """
+    def notify(value: int):  # noqa: ARG001
+        return None
+
+    direct_slot = slot(notify, warnings=True)
+
+    @slot(warnings=True)
+    def notify_too(value: int):  # noqa: ARG001
+        return None
+
+    @direct_slot.plugin
+    def plugin_without_parentheses(value: int) -> str:
+        return str(value)
+
+    @notify_too.plugin()
+    def plugin_with_parentheses(value: int) -> int:
+        return value
+
+    with pytest.warns(SyntaxWarning, match=match('Consider setting unique=True for slot "notify", because this code uses .one to work with a single plugin.')):
+        reveal_type(direct_slot['plugin_without_parentheses'].one(1))  # R: Any
+    with pytest.warns(SyntaxWarning, match=match('Consider setting unique=True for slot "notify_too", because this code uses .one to work with a single plugin.')):
+        reveal_type(notify_too['plugin_with_parentheses'].one(1))  # R: Any
 
 
 @pytest.mark.mypy_testing
@@ -288,6 +315,29 @@ def test_slot_configuration_arguments_expose_one_payload_types():
     reveal_type(configured_slot.one(1))  # R: builtins.int
     reveal_type(configured_slot_with_signature_list.one(1))  # R: builtins.int
     reveal_type(configured_slot_with_signature_list.one(1, 'context'))  # R: builtins.int
+
+
+@pytest.mark.mypy_testing
+def test_direct_slot_calls_accept_warnings_for_all_return_types():
+    """
+    Both warning settings must preserve the inferred result of each direct-call
+    overload. Typing the callback separately selects the None overload while
+    keeping the function free of the explicit return annotation that pristan rejects.
+    """
+    def collect_list(value: int) -> List[int]:
+        return [value]
+
+    def collect_dict(value: str) -> Dict[str, str]:
+        return {'key': value}
+
+    def notify():
+        pass
+
+    callback: Callable[[], None] = notify
+    for warnings_enabled in (False, True):
+        reveal_type(slot(collect_list, warnings=warnings_enabled)(1))  # R: builtins.list[builtins.int]
+        reveal_type(slot(collect_dict, warnings=warnings_enabled)('value'))  # R: builtins.dict[builtins.str, builtins.str]
+        reveal_type(slot(callback, warnings=warnings_enabled)())  # R: None
 
 
 @pytest.mark.mypy_testing
@@ -592,6 +642,36 @@ def test_slot_pop_returns_selection_type():
 
 
 @pytest.mark.mypy_testing
+@pytest.mark.filterwarnings('error::SyntaxWarning')
+def test_bare_slot_selections_preserve_one_signatures():
+    """
+    Bare `@slot` and `@slot(warnings=True)` use different overloads.
+    Check the full signatures after lookup and removal because a valid call
+    would still type-check if an overload lost its parameter types.
+    """
+    @slot
+    def labels(value: int, label: str = 'default', *, enabled: bool = True) -> List[str]:  # noqa: ARG001
+        return []
+
+    @slot
+    def numbers(value: int) -> Dict[str, int]:  # noqa: ARG001
+        return {}
+
+    @labels.plugin
+    def describe(value: int, label: str = 'default', *, enabled: bool = True) -> str:
+        return f'{label}: {value}' if enabled else ''
+
+    @numbers.plugin
+    def echo(value: int) -> int:
+        return value
+
+    reveal_type(labels['describe'].one)  # R: pristan.common_types.OneSlotSelectionProtocol[[value: builtins.int, label: builtins.str =, *, enabled: builtins.bool =], builtins.str]
+    reveal_type(numbers['echo'].one)  # R: pristan.common_types.OneSlotSelectionProtocol[[value: builtins.int], builtins.int]
+    reveal_type(labels.pop('describe').one.one)  # R: pristan.common_types.OneSlotSelectionProtocol[[value: builtins.int, label: builtins.str =, *, enabled: builtins.bool =], builtins.str]
+    reveal_type(numbers.pop('echo').one.one)  # R: pristan.common_types.OneSlotSelectionProtocol[[value: builtins.int], builtins.int]
+
+
+@pytest.mark.mypy_testing
 def test_slot_pop_selection_exposes_one_payload_types():
     """
     Popped selections expose `.one` payload types.
@@ -599,11 +679,11 @@ def test_slot_pop_selection_exposes_one_payload_types():
     Catching selection warnings keeps these slots non-unique; changing them to
     unique=True would bias coverage, while leaving them uncaught would add warning noise.
     """
-    @slot
+    @slot(warnings=True)
     def collect_list(value: int) -> List[int]:  # noqa: ARG001
         return []
 
-    @slot
+    @slot(warnings=True)
     def collect_dict(value: int) -> Dict[str, int]:  # noqa: ARG001
         return {}
 
@@ -766,12 +846,14 @@ def test_slot_bad_factory_arguments_include_explicit_plugin_names_type_errors():
     slot(entrypoint_group=None)  # type: ignore[call-overload]
     slot(unique='yes')  # type: ignore[call-overload]
     slot(explicit_plugin_names='yes')  # type: ignore[call-overload]
+    slot(warnings='yes')  # type: ignore[call-overload]
 
     def collect(value: int) -> List[int]:  # noqa: ARG001
         return []
 
     slot(collect, unique='yes')  # type: ignore[call-overload]
     slot(collect, explicit_plugin_names='yes')  # type: ignore[call-overload]
+    slot(collect, warnings='yes')  # type: ignore[call-overload]
     with pytest.raises(TypeError):
         slot(collect, signature=[1])  # E: [list-item]
     with pytest.raises(TypeError):
@@ -965,11 +1047,11 @@ def test_slot_with_loose_list_and_dict_annotations_keeps_any_payload_type():
     Catching selection warnings keeps these slots non-unique; changing them to
     unique=True would bias coverage, while leaving them uncaught would add warning noise.
     """
-    @slot
+    @slot(warnings=True)
     def collect_list() -> list:
         return []
 
-    @slot
+    @slot(warnings=True)
     def collect_dict() -> dict:
         return {}
 
@@ -999,11 +1081,11 @@ def test_slot_with_loose_typing_list_and_dict_annotations_keeps_any_payload_type
     Catching selection warnings keeps these slots non-unique; changing them to
     unique=True would bias coverage, while leaving them uncaught would add warning noise.
     """
-    @slot
+    @slot(warnings=True)
     def collect_list() -> List:
         return []
 
-    @slot
+    @slot(warnings=True)
     def collect_dict() -> Dict:
         return {}
 
@@ -1387,7 +1469,7 @@ def test_slot_pop_built_in_list_exposes_one_payload_types():
     Catching the selection warning keeps this slot non-unique; changing it to
     unique=True would bias coverage, while leaving it uncaught would add warning noise.
     """
-    @slot
+    @slot(warnings=True)
     def collect(value: int) -> list[int]:  # noqa: ARG001
         return []
 
@@ -1431,11 +1513,11 @@ def test_typing_generics_one_preserves_result_types():
     Catching selection warnings keeps these slots non-unique; changing them to
     unique=True would bias coverage, while leaving them uncaught would add warning noise.
     """
-    @slot
+    @slot(warnings=True)
     def collect_list(value: int) -> List[int]:  # noqa: ARG001
         return []
 
-    @slot
+    @slot(warnings=True)
     def collect_dict(value: int) -> Dict[str, int]:  # noqa: ARG001
         return {}
 
@@ -1490,7 +1572,7 @@ def test_one_preserves_accepted_and_rejected_call_shapes():
     Catching selection warnings keeps the slot non-unique; changing it to
     unique=True would bias coverage, while leaving them uncaught would add warning noise.
     """
-    @slot
+    @slot(warnings=True)
     def collect(value: int, label: str = 'default', *, enabled: bool = True) -> List[str]:  # noqa: ARG001
         return []
 
@@ -1546,11 +1628,11 @@ def test_built_in_generics_one_preserves_result_types():
     Catching selection warnings keeps these slots non-unique; changing them to
     unique=True would bias coverage, while leaving them uncaught would add warning noise.
     """
-    @slot
+    @slot(warnings=True)
     def collect_list(value: int) -> list[int]:  # noqa: ARG001
         return []
 
-    @slot
+    @slot(warnings=True)
     def collect_dict(value: int) -> dict[str, int]:  # noqa: ARG001
         return {}
 
@@ -1601,7 +1683,7 @@ def test_one_protocols_accept_slot_and_selection():
     Catching the selection warning keeps this slot non-unique; changing it to
     unique=True would bias coverage, while leaving it uncaught would add warning noise.
     """
-    @slot
+    @slot(warnings=True)
     def collect(value: int) -> List[int]:  # noqa: ARG001
         return []
 
@@ -1623,7 +1705,7 @@ def test_one_protocols_accept_slot_and_selection():
 @pytest.mark.mypy_testing
 def test_slot_and_selection_protocols_expose_aggregate_and_one_payload_calls():
     """Protocols preserve aggregate calls and expose `.one` payload calls for slots and selections."""
-    @slot
+    @slot(warnings=True)
     def collect(value: int) -> List[int]:  # noqa: ARG001
         return []
 
@@ -1730,7 +1812,7 @@ def test_pop_with_default_exposes_one_after_selection_narrowing():
     Catching the selection warning keeps this slot non-unique; changing it to
     unique=True would bias coverage, while leaving it uncaught would add warning noise.
     """
-    @slot
+    @slot(warnings=True)
     def collect(value: int) -> List[int]:  # noqa: ARG001
         return []
 

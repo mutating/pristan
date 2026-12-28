@@ -18,7 +18,7 @@ def test_concrete_slot_bool_method_is_typed_as_bool(monkeypatch):
         return []
 
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
-    slot_view = Slot(collect, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot_view = Slot(collect, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
     reveal_type(slot_view.__bool__())  # R: builtins.bool
 
@@ -34,7 +34,7 @@ def test_concrete_slot_one_is_typed_as_one_caller_with_plugins(monkeypatch):
         return []
 
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
-    slot_view: Slot[int] = Slot(collect, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot_view: Slot[int] = Slot(collect, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
     @slot_view.plugin('plugin')
     def plugin() -> int:

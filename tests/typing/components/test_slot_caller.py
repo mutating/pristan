@@ -14,7 +14,7 @@ def test_slot_caller_has_non_empty_default_body_is_bool():
     def collect() -> list:
         return []
 
-    slot = Slot(collect, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(collect, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
     reveal_type(slot.caller.has_non_empty_default_body)  # R: builtins.bool
 
@@ -25,7 +25,7 @@ def test_concrete_caller_with_plugins_one_returns_one_caller_type():
     def collect() -> List[int]:
         return [1]
 
-    slot = Slot(collect, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(collect, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=True)
     selection: CallerWithPlugins[int] = CallerWithPlugins(slot.caller, [])
 
     with pytest.warns(SyntaxWarning, match=match('Consider setting unique=True for slot "collect", because this code uses .one to work with a single plugin.')):

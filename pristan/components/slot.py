@@ -73,10 +73,11 @@ pop_default_sentinel = InnerNoneType()
         'entrypoint_group': lambda x: x != 'pristan',
         'unique': lambda x: x,
         'explicit_plugin_names': lambda x: x,
+        'warnings': lambda x: x,
     },
 )
 class Slot(Generic[PluginResult]):
-    def __init__(self, slot_function: SlotFunction[SlotParameters, SlotResult[PluginResult]], *, signature: Optional[SlotSignature], slot_name: Optional[str], max: Optional[int], type_check: bool, entrypoint_group: str, unique: bool, explicit_plugin_names: bool = False) -> None:  # noqa: PLR0913, A002
+    def __init__(self, slot_function: SlotFunction[SlotParameters, SlotResult[PluginResult]], *, signature: Optional[SlotSignature], slot_name: Optional[str], max: Optional[int], type_check: bool, entrypoint_group: str, unique: bool, explicit_plugin_names: bool = False, warnings: bool) -> None:  # noqa: PLR0913, A002
         if max is not None and max < 0:
             raise ValueError('The maximum number of plugins cannot be less than zero.')
 
@@ -96,6 +97,7 @@ class Slot(Generic[PluginResult]):
         self.entrypoint_group = entrypoint_group
         self.unique = unique
         self.explicit_plugin_names = explicit_plugin_names
+        self.warnings = warnings
 
         self.lock = RLock()
 

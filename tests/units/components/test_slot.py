@@ -1,4 +1,5 @@
 import warnings
+from inspect import Parameter, signature
 from typing import Dict, List
 
 import pytest
@@ -22,10 +23,19 @@ from pristan.errors import (
 )
 
 
+def test_only_the_slot_decorator_supplies_the_warnings_default():
+    """
+    The decorator defaults to silent operation. Requiring the argument in Slot
+    makes a missing forwarding argument fail immediately during construction.
+    """
+    assert signature(public_slot).parameters['warnings'].default is False
+    assert signature(Slot.__init__).parameters['warnings'].default is Parameter.empty
+
+
 def test_set_max_less_than_zero():
     """Slot construction rejects negative plugin limits."""
     with pytest.raises(ValueError, match=match('The maximum number of plugins cannot be less than zero.')):
-        Slot(lambda x: x, signature='.', slot_name='slot_name', max=-1, type_check=False, entrypoint_group='pristan', unique=False)
+        Slot(lambda x: x, signature='.', slot_name='slot_name', max=-1, type_check=False, entrypoint_group='pristan', unique=False, warnings=False)
 
 
 def test_call_snapshots_registered_plugins_under_slot_lock_but_runs_plugins_after_release():
@@ -33,7 +43,7 @@ def test_call_snapshots_registered_plugins_under_slot_lock_but_runs_plugins_afte
     def empty_body() -> List[str]:
         return []
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
     @slot.plugin
     def plugin():
@@ -70,7 +80,7 @@ def test_call_snapshots_empty_plugins_under_lock_but_runs_fallback_after_release
         slot.lock.notify('fallback-body')
         return ['fallback']
 
-    slot = Slot(fallback_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(fallback_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     class PluginsList(list):
@@ -100,7 +110,7 @@ def test_plugins_registered_during_dispatch_are_called_on_later_calls_only():
     def empty_body() -> List[str]:
         return []
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     slot._load_entrypoints = lambda: None  # type: ignore[method-assign]
     late_was_registered = False
 
@@ -126,7 +136,7 @@ def test_bool_is_protected_by_slot_lock():
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     class BackedCaller:
@@ -154,7 +164,7 @@ def test_slot_one_is_protected_by_slot_lock(monkeypatch):
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     class PluginsList:
@@ -199,7 +209,7 @@ def test_iter_snapshot_creation_is_protected_by_slot_lock():
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     class Plugins:
@@ -227,7 +237,7 @@ def test_iter_snapshot_is_yielded_without_slot_lock():
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     class Plugins:
@@ -258,7 +268,7 @@ def test_getitem_is_protected_by_slot_lock():
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     selection = object()
@@ -289,7 +299,7 @@ def test_delitem_loads_and_attempts_deletion_under_slot_lock():
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     class Plugins:
@@ -318,7 +328,7 @@ def test_contains_is_protected_by_slot_lock():
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     class Plugins:
@@ -347,7 +357,7 @@ def test_len_is_protected_by_slot_lock():
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     class Plugins:
@@ -375,7 +385,7 @@ def test_keys_is_protected_by_slot_lock():
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     class RequestedNames:
@@ -417,7 +427,7 @@ def test_pop_operation_loads_and_attempts_removal_under_slot_lock(operation):
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     class Plugins:
@@ -462,7 +472,7 @@ def test_load_entrypoints_is_protected_by_slot_lock(monkeypatch):
     def empty_body():
         pass
 
-    slot = TracedSlot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = TracedSlot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     class EntryPoint:
@@ -513,7 +523,7 @@ def test_add_plugin_is_protected_by_slot_lock(monkeypatch):
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=True)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=True, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     class TracedPlugin:
@@ -577,7 +587,7 @@ def test_add_plugin_max_limit_error_is_protected_by_slot_lock():
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=0, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=0, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     class Plugins:
@@ -614,7 +624,7 @@ def test_add_plugin_unique_name_error_is_protected_by_slot_lock():
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=True)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=True, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     class RequestedNames:
@@ -663,7 +673,7 @@ def test_add_plugin_renames_duplicate_under_slot_lock(monkeypatch):
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     class TracedPlugin:
@@ -743,7 +753,7 @@ def test_add_plugin_rolls_back_duplicate_with_existing_unique_plugin_under_slot_
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     slot.lock = LockTraceWrapper(slot.lock)
 
     class TracedPlugin:
@@ -835,7 +845,7 @@ def test_bool_loads_entrypoints_before_checking_local_plugins(monkeypatch):
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
     @slot.plugin
     def plugin():
@@ -863,7 +873,7 @@ def test_bool_passes_custom_entrypoint_group(monkeypatch):
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='custom-group', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='custom-group', unique=False, warnings=False)
 
     def get_entries(group=None):
         assert group == 'custom-group'
@@ -881,7 +891,7 @@ def test_bool_is_idempotent_after_successful_loading(monkeypatch):
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     provider_calls = []
 
     class FakeEntryPoint:
@@ -908,7 +918,7 @@ def test_bool_does_not_execute_default_or_plugins(monkeypatch):
     def default():
         raise AssertionError('default body was executed')
 
-    slot = Slot(default, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(default, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
     @slot.plugin
     def plugin():
@@ -933,7 +943,7 @@ def test_bool_short_circuits_default_body_when_plugins_exist(monkeypatch):
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
     @slot.plugin
     def plugin():
@@ -1006,7 +1016,7 @@ def test_bool_with_empty_loaded_entrypoints_depends_on_default_body(monkeypatch)
         (unannotated_list_body, True),
         (docstring_with_annotated_list_body, True),
     ):
-        slot = Slot(function, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+        slot = Slot(function, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
         assert bool(slot) is expected
 
@@ -1026,7 +1036,7 @@ def test_bool_with_fixture_container_annotations_is_false_for_empty_returns(monk
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
 
     for function in (list_slot, dict_slot):
-        assert not bool(Slot(function, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False))
+        assert not bool(Slot(function, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False))
 
 
 def test_bool_keeps_loaded_after_successful_load_and_inspection_error(monkeypatch):
@@ -1040,7 +1050,7 @@ def test_bool_keeps_loaded_after_successful_load_and_inspection_error(monkeypatc
         pass
 
     requested_groups = []
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
     def get_entries(group=None):
         requested_groups.append(group)
@@ -1065,7 +1075,7 @@ def test_len_loads_entrypoints_before_counting_plugins(monkeypatch):
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     requested_groups = []
 
     class FakeEntryPoint:
@@ -1092,7 +1102,7 @@ def test_contains_loads_entrypoints_before_checking_plugins(monkeypatch):
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     requested_groups = []
 
     class FakeEntryPoint:
@@ -1126,7 +1136,7 @@ def test_invalid_contains_loads_entrypoints_before_validation(monkeypatch, item,
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     requested_groups = []
 
     def get_entries(group=None):
@@ -1151,7 +1161,7 @@ def test_iter_creation_does_not_load_until_consumed(monkeypatch):
 
     provider_error = RuntimeError('provider')
     calls = []
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
     def get_entries(group=None):
         calls.append(group)
@@ -1179,7 +1189,7 @@ def test_truthy_slot_with_non_empty_default_can_have_zero_plugins(monkeypatch):
         assert group == 'pristan'
         return []
 
-    slot = Slot(none_return_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(none_return_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
 
     assert bool(slot)
@@ -1191,7 +1201,7 @@ def test_getitem_loads_before_returning_selection(monkeypatch):
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
     def get_entries(group=None):
         assert group == 'pristan'
@@ -1223,7 +1233,7 @@ def test_getitem_and_delitem_load_errors_dominate_key_validation(monkeypatch):
 
     for operation in (getitem_invalid, delitem_invalid):
         provider_error = RuntimeError('provider')
-        slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+        slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
         monkeypatch.setattr(slot_module, 'entry_points', make_failing_provider(provider_error))
 
         with pytest.raises(EntrypointLoadingError) as exception_info:
@@ -1243,7 +1253,7 @@ def test_saved_selection_is_snapshot_and_does_not_load_again(monkeypatch):
         pass
 
     requested_groups = []
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=True)
 
     def get_entries(group=None):
         requested_groups.append(group)
@@ -1319,7 +1329,7 @@ def test_selection_bool_branches(monkeypatch):
         return []
 
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
-    slot_with_plugin = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot_with_plugin = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
     @slot_with_plugin.plugin
     def plugin():
@@ -1329,8 +1339,8 @@ def test_selection_bool_branches(monkeypatch):
 
     assert bool(slot_with_plugin['plugin'])
 
-    assert bool(Slot(none_return_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)['missing'])
-    assert not bool(Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)['missing'])
+    assert bool(Slot(none_return_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)['missing'])
+    assert not bool(Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)['missing'])
 
 
 def test_selection_bool_does_not_execute_default_or_plugins(monkeypatch):
@@ -1338,7 +1348,7 @@ def test_selection_bool_does_not_execute_default_or_plugins(monkeypatch):
     def default():
         raise AssertionError('default body was executed')
 
-    slot = Slot(default, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(default, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
     @slot.plugin('plugin')
     def plugin():
@@ -1372,7 +1382,7 @@ def test_selection_bool_for_absent_duplicate_depends_on_default_body(monkeypatch
         (empty_body, False),
         (none_return_body, True),
     ):
-        current_slot = Slot(body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+        current_slot = Slot(body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
         @current_slot.plugin('name')
         def plugin():
@@ -1401,7 +1411,7 @@ def test_del_last_plugin_updates_parent_bool(monkeypatch):
         (empty_body, False),
         (none_return_body, True),
     ):
-        current_slot = Slot(body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+        current_slot = Slot(body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
         @current_slot.plugin('plugin')
         def plugin():
@@ -1421,7 +1431,7 @@ def test_pop_existing_returns_detached_truthy_selection(monkeypatch):
         assert group == 'pristan'
         return []
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
 
     @slot.plugin('plugin')
@@ -1445,7 +1455,7 @@ def test_pop_existing_with_default_returns_selection_not_default(monkeypatch):
         return []
 
     default = object()
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
 
     @slot.plugin('plugin')
@@ -1465,7 +1475,7 @@ def test_pop_default_returns_default_after_successful_load(monkeypatch, key):
         pass
 
     default = object()
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
     def get_entries(group=None):
         assert group == 'pristan'
@@ -1486,7 +1496,7 @@ def test_duplicate_plugin_selection_keys(monkeypatch):
         assert group == 'pristan'
         return []
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
 
     @slot.plugin('name')
@@ -1513,7 +1523,7 @@ def test_slot_and_caller_with_plugins_one_are_read_only_properties(monkeypatch):
     Catching selection warnings keeps the slot non-unique; changing it to
     unique=True would bias coverage, while leaving them uncaught would add warning noise.
     """
-    @public_slot
+    @public_slot(warnings=True)
     def empty_body():
         pass
 
@@ -1702,15 +1712,15 @@ def test_caller_with_plugins_one_resolves_by_count_and_fallback():
     Catching selection warnings keeps these slots non-unique; changing them to
     unique=True would bias coverage, while leaving them uncaught would add warning noise.
     """
-    @public_slot
+    @public_slot(warnings=True)
     def empty_body():
         pass
 
-    @public_slot(name='fallback_slot')
+    @public_slot(name='fallback_slot', warnings=True)
     def fallback_body():
         return None
 
-    @public_slot(name='plugin_slot')
+    @public_slot(name='plugin_slot', warnings=True)
     def plugin_body():
         pass
 
@@ -1758,7 +1768,7 @@ def test_caller_with_plugins_one_does_not_load_entrypoints(monkeypatch):
     Catching the warning keeps the slot non-unique; changing it to unique=True
     would bias coverage, while leaving it uncaught would add warning noise.
     """
-    @public_slot
+    @public_slot(warnings=True)
     def empty_body():
         pass
 
@@ -1792,7 +1802,7 @@ def test_getitem_and_pop_selections_resolve_loaded_plugins_through_one(monkeypat
     Catching the warning keeps the slot non-unique; changing it to unique=True
     would bias coverage, while leaving it uncaught would add warning noise.
     """
-    @public_slot
+    @public_slot(warnings=True)
     def empty_body() -> subscribable_list_type[int]:
         return []
 
@@ -1874,7 +1884,7 @@ def test_public_one_single_plugin_access_paths_return_callable_selections(monkey
     Catching selection warnings keeps the slot non-unique; changing it to
     unique=True would bias coverage, while leaving them uncaught would add warning noise.
     """
-    @public_slot
+    @public_slot(warnings=True)
     def empty_body() -> subscribable_list_type[int]:
         return []
 
@@ -2202,7 +2212,7 @@ def test_one_raises_for_empty_bodies_without_plugins(monkeypatch, list_type, dic
         with pytest.raises(OneResolutionError, match=match(f'Slot "{body_function.__name__}" has no registered plugins and its body is empty.')):
             _ = slot.one
 
-    representative_slot = public_slot(empty_list_body, name='representative')
+    representative_slot = public_slot(empty_list_body, name='representative', warnings=True)
 
     with pytest.warns(SyntaxWarning, match=match('Consider setting unique=True for slot "representative", because this code uses .one to work with a single plugin.')), pytest.raises(OneResolutionError, match=match('Selection from slot "representative" has no selected plugins and the slot body is empty.')):
         _ = representative_slot['missing'].one
@@ -2294,7 +2304,7 @@ def test_slot_one_unwraps_parameterized_list_plugin_payloads(monkeypatch, subscr
 
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
 
-    @public_slot
+    @public_slot(warnings=True)
     def empty_body() -> subscribable_list_type[payload_annotation]:
         return []
 
@@ -2335,7 +2345,7 @@ def test_slot_one_unwraps_parameterized_dict_plugin_payloads(monkeypatch, subscr
 
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
 
-    @public_slot
+    @public_slot(warnings=True)
     def empty_body() -> subscribable_dict_type[str, payload_annotation]:
         return {}
 
@@ -2376,7 +2386,7 @@ def test_slot_one_unwraps_parameterized_list_fallback_singletons(monkeypatch, su
 
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
 
-    @public_slot
+    @public_slot(warnings=True)
     def fallback_body() -> subscribable_list_type[payload_annotation]:
         return [payload_value]
 
@@ -2410,7 +2420,7 @@ def test_slot_one_unwraps_parameterized_dict_fallback_singletons(monkeypatch, su
 
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
 
-    @public_slot
+    @public_slot(warnings=True)
     def fallback_body() -> subscribable_dict_type[str, payload_annotation]:
         return {'only': payload_value}
 
@@ -2431,7 +2441,7 @@ def test_empty_selection_one_uses_fallback_even_when_parent_slot_has_plugins(mon
 
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
 
-    @public_slot
+    @public_slot(warnings=True)
     def fallback_body() -> subscribable_list_type[int]:
         return [1]
 
@@ -2458,7 +2468,7 @@ def test_slot_one_call_raises_when_parameterized_list_fallback_returns_non_singl
     def fallback_body() -> subscribable_list_type[int]:
         return fallback_result
 
-    slot = public_slot(fallback_body, name='list_fallback_body')
+    slot = public_slot(fallback_body, name='list_fallback_body', warnings=True)
 
     if access_path == 'slot':
         resolved_selection = slot.one
@@ -2484,7 +2494,7 @@ def test_slot_one_call_raises_when_parameterized_dict_fallback_returns_non_singl
     def fallback_body() -> subscribable_dict_type[str, int]:
         return fallback_result
 
-    slot = public_slot(fallback_body, name='dict_fallback_body')
+    slot = public_slot(fallback_body, name='dict_fallback_body', warnings=True)
 
     if access_path == 'slot':
         resolved_selection = slot.one
@@ -2510,7 +2520,7 @@ def test_slot_one_raises_on_call_when_list_fallback_with_docstring_returns_empty
         """Docstring keeps the body non-empty while returning empty."""
         return []
 
-    slot = public_slot(fallback_body, name='list_docstring_fallback_body')
+    slot = public_slot(fallback_body, name='list_docstring_fallback_body', warnings=True)
     if access_path == 'slot':
         resolved_selection = slot.one
     else:
@@ -2535,7 +2545,7 @@ def test_slot_one_raises_on_call_when_dict_fallback_with_docstring_returns_empty
         """Docstring keeps the body non-empty while returning empty."""
         return {}
 
-    slot = public_slot(fallback_body, name='dict_docstring_fallback_body')
+    slot = public_slot(fallback_body, name='dict_docstring_fallback_body', warnings=True)
     if access_path == 'slot':
         resolved_selection = slot.one
     else:
@@ -2562,7 +2572,7 @@ def test_slot_one_normalizes_unannotated_fallback_results_to_none(monkeypatch, a
         fallback_calls.append('fallback')
         return fallback_result
 
-    slot = public_slot(fallback_body, name='unannotated_fallback_body')
+    slot = public_slot(fallback_body, name='unannotated_fallback_body', warnings=True)
 
     if access_path == 'slot':
         assert slot.one() is None
@@ -2586,7 +2596,7 @@ def test_slot_one_normalizes_bare_return_fallback_result_to_none(monkeypatch, ac
         fallback_calls.append('fallback')
         return  # noqa: PLR1711
 
-    slot = public_slot(fallback_body, name='bare_return_fallback_body')
+    slot = public_slot(fallback_body, name='bare_return_fallback_body', warnings=True)
 
     if access_path == 'slot':
         assert slot.one() is None
@@ -2611,7 +2621,7 @@ def test_slot_one_normalizes_bare_list_fallback_results_to_none(monkeypatch, lis
         fallback_calls.append('fallback')
         return fallback_result
 
-    slot = public_slot(fallback_body, name='bare_list_fallback_body')
+    slot = public_slot(fallback_body, name='bare_list_fallback_body', warnings=True)
 
     if access_path == 'slot':
         assert slot.one() is None
@@ -2636,7 +2646,7 @@ def test_slot_one_normalizes_bare_dict_fallback_results_to_none(monkeypatch, dic
         fallback_calls.append('fallback')
         return fallback_result
 
-    slot = public_slot(fallback_body, name='bare_dict_fallback_body')
+    slot = public_slot(fallback_body, name='bare_dict_fallback_body', warnings=True)
 
     if access_path == 'slot':
         assert slot.one() is None
@@ -2657,7 +2667,7 @@ def test_slot_one_normalizes_unannotated_plugin_results_to_none(monkeypatch, acc
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
     plugin_calls = []
 
-    @public_slot
+    @public_slot(warnings=True)
     def empty_body():
         pass
 
@@ -2687,7 +2697,7 @@ def test_slot_one_normalizes_plugin_results_to_none_for_bare_list_slots(monkeypa
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
     plugin_calls = []
 
-    @public_slot
+    @public_slot(warnings=True)
     def empty_body() -> list_type:
         return []
 
@@ -2717,7 +2727,7 @@ def test_slot_one_normalizes_plugin_results_to_none_for_bare_dict_slots(monkeypa
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
     plugin_calls = []
 
-    @public_slot
+    @public_slot(warnings=True)
     def empty_body() -> dict_type:
         return {}
 
@@ -2768,7 +2778,7 @@ def test_slot_one_prefers_single_list_plugin_over_failing_or_non_singleton_fallb
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
     fallback_events = []
 
-    @public_slot
+    @public_slot(warnings=True)
     def fallback_body() -> subscribable_list_type[str]:
         fallback_events.append('fallback')
         if fallback_behavior == 'raises':
@@ -2803,7 +2813,7 @@ def test_slot_one_prefers_single_dict_plugin_over_failing_or_non_singleton_fallb
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
     fallback_events = []
 
-    @public_slot
+    @public_slot(warnings=True)
     def fallback_body() -> subscribable_dict_type[str, str]:
         fallback_events.append('fallback')
         if fallback_behavior == 'raises':
@@ -2865,7 +2875,7 @@ def test_one_property_access_does_not_execute_plugin_or_fallback_body(monkeypatc
 
     fallback_events = []
 
-    @public_slot
+    @public_slot(warnings=True)
     def fallback_body():
         fallback_events.append('fallback-called')
 
@@ -2882,7 +2892,7 @@ def test_one_property_access_does_not_execute_plugin_or_fallback_body(monkeypatc
 
     plugin_events = []
 
-    @public_slot
+    @public_slot(warnings=True)
     def empty_body():
         pass
 
@@ -2948,6 +2958,69 @@ def test_slot_one_propagates_body_inspection_errors_without_plugins(monkeypatch)
     assert slot.loaded
 
 
+@pytest.mark.parametrize('slot_options', [{}, {'warnings': False}], ids=('default', 'warnings=False'))
+def test_selection_one_does_not_warn_when_warnings_are_disabled(slot_options):
+    """Non-unique selections stay silent on success and on resolution errors."""
+    @public_slot(**slot_options)
+    def collect() -> List[int]:
+        return []
+
+    @collect.plugin
+    def plugin():
+        return 1
+
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', SyntaxWarning)
+        assert collect['plugin'].one() == 1
+        with pytest.raises(OneResolutionError, match=match('Selection from slot "collect" has no selected plugins and the slot body is empty.')):
+            _ = collect['missing'].one
+
+
+@pytest.mark.parametrize('slot_options', [{}, {'warnings': False}], ids=('default', 'warnings=False'))
+@pytest.mark.filterwarnings('error::SyntaxWarning')
+def test_nested_popped_and_fallback_selections_respect_disabled_warnings(slot_options):
+    """
+    Nested and popped selections should stay silent and return the plugin result.
+    The same lookup after removal must silently use the fallback, whose distinct
+    result makes an accidental call to the removed plugin visible.
+    """
+    @public_slot(**slot_options)
+    def collect() -> List[int]:
+        return [2]
+
+    @collect.plugin
+    def plugin():
+        return 1
+
+    assert collect.one.one() == 1
+    assert collect['plugin'].one.one() == 1
+    assert collect.pop('plugin').one() == 1
+    assert collect['plugin'].one() == 2
+
+
+@pytest.mark.parametrize('slot_options', [{}, {'warnings': False}], ids=('default', 'warnings=False'))
+@pytest.mark.parametrize('remove', [False, True], ids=('getitem', 'pop'))
+@pytest.mark.filterwarnings('error::SyntaxWarning')
+def test_ambiguous_selection_raises_without_warning(slot_options, remove):
+    """
+    Disabling warnings must leave ambiguity errors intact.
+    Register the same plugin twice so both lookup and removal select two candidates.
+    """
+    @public_slot(**slot_options)
+    def collect():
+        pass
+
+    @collect.plugin
+    def plugin():
+        pass
+
+    collect.plugin(plugin)
+    selection = collect.pop('plugin') if remove else collect['plugin']
+
+    with pytest.raises(OneResolutionError, match=match('Selection from slot "collect" has 2 selected plugins, so .one cannot choose one.')):
+        _ = selection.one
+
+
 def test_slot_level_one_does_not_warn_for_non_unique_slots(monkeypatch, subscribable_list_type):
     """Slot-level `.one` does not warn on non-unique slots for successful calls or count-resolution errors."""
     def get_entries(group=None):
@@ -2956,19 +3029,19 @@ def test_slot_level_one_does_not_warn_for_non_unique_slots(monkeypatch, subscrib
 
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
 
-    @public_slot
+    @public_slot(warnings=True)
     def plugin_backed_slot() -> subscribable_list_type[int]:
         return []
 
-    @public_slot
+    @public_slot(warnings=True)
     def fallback_body() -> subscribable_list_type[int]:
         return [2]
 
-    @public_slot
+    @public_slot(warnings=True)
     def empty_slot():
         pass
 
-    @public_slot
+    @public_slot(warnings=True)
     def multiple_plugins_slot() -> subscribable_list_type[int]:
         return []
 
@@ -3132,7 +3205,7 @@ def test_duplicate_plugin_selection_keys_and_pop_resolve_through_one(monkeypatch
     Catching selection warnings keeps the slot non-unique; changing it to
     unique=True would bias coverage, while leaving them uncaught would add warning noise.
     """
-    @public_slot
+    @public_slot(warnings=True)
     def empty_body() -> subscribable_list_type[int]:
         return []
 
@@ -3182,7 +3255,7 @@ def test_popped_group_one_resolution_error_happens_after_parent_mutation(monkeyp
     Catching the selection warning keeps the slot non-unique; changing it to
     unique=True would bias coverage, while leaving it uncaught would add warning noise.
     """
-    @public_slot
+    @public_slot(warnings=True)
     def empty_body() -> List[int]:
         return []
 
@@ -3275,7 +3348,7 @@ def test_entrypoint_loading_errors_are_wrapped_for_lazy_operation_matrix(monkeyp
         'point-load-key-error': (make_point_load_failure, KeyError('broken import')),
     }
     provider_factory, cause = provider_cases[provider_name]
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     monkeypatch.setattr(slot_module, 'entry_points', provider_factory(cause))
 
     with pytest.raises(EntrypointLoadingError, match=match('An error occurred while loading entry points.')) as exception_info:
@@ -3341,7 +3414,7 @@ def test_pristan_errors_from_entrypoint_loading_stages_are_not_wrapped(monkeypat
         'custom': CustomPristanError('future internal error'),
     }
     cause = causes[cause_name]
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     monkeypatch.setattr(slot_module, 'entry_points', provider_factories[provider_name](cause))
 
     with pytest.raises(type(cause), match=match(str(cause))) as exception_info:
@@ -3421,7 +3494,7 @@ def test_pristan_errors_from_entrypoint_loading_are_not_wrapped_for_lazy_operati
         'one-resolution': OneResolutionError('provider one resolution'),
     }
     cause = causes[cause_name]
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     monkeypatch.setattr(slot_module, 'entry_points', provider_cases[provider_name](cause))
 
     with pytest.raises(type(cause), match=match(str(cause))) as exception_info:
@@ -3549,7 +3622,7 @@ def test_registration_error_during_entrypoint_loading_is_not_wrapped(monkeypatch
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=True)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=True, warnings=False)
     captured_exceptions = []
 
     def register_duplicates():
@@ -3588,7 +3661,7 @@ def test_explicit_plugin_names_error_during_entrypoint_loading_is_not_wrapped(mo
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, explicit_plugin_names=True)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, explicit_plugin_names=True, warnings=False)
     captured_exceptions = []
 
     def register_inferred_name():
@@ -3635,7 +3708,7 @@ def test_load_failure_then_retry_success_keeps_partial_plugins(monkeypatch):
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     attempts = []
 
     def register_name():
@@ -3690,7 +3763,7 @@ def test_stable_load_failure_can_accumulate_partial_duplicates(monkeypatch):
     def empty_body():
         pass
 
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
     def register_name():
         @slot.plugin('name')
@@ -3785,7 +3858,7 @@ def test_base_exception_from_entrypoint_loading_passes_through(monkeypatch, oper
         'contains-invalid': lambda slot: 'bad--' in slot,
     }
     cause = CustomBaseException(provider_name)
-    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    slot = Slot(empty_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     monkeypatch.setattr(slot_module, 'entry_points', provider_cases[provider_name](cause))
 
     with pytest.raises(CustomBaseException) as exception_info:
@@ -3804,13 +3877,13 @@ def test_direct_local_errors_are_not_wrapped(monkeypatch):
         assert group == 'pristan'
         return []
 
-    default_slot = Slot(default_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    default_slot = Slot(default_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
     monkeypatch.setattr(slot_module, 'entry_points', get_entries)
 
     with pytest.raises(ValueError, match=match('default failed')):
         default_slot()
 
-    plugin_slot = Slot(default_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False)
+    plugin_slot = Slot(default_body, signature=None, slot_name=None, max=None, type_check=True, entrypoint_group='pristan', unique=False, warnings=False)
 
     @plugin_slot.plugin
     def plugin():
